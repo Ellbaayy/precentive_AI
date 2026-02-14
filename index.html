@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prescentive - AI Fragrance Intelligence</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #ff6b6b, #8e44ad, #fd79a8, #6c5ce7);
+            --glass-bg: rgba(255, 255, 255, 0.15);
+            --glass-border: rgba(255, 255, 255, 0.25);
+            --text-light: #ffffff;
+            --text-dim: #f0f0f0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+        body {
+            font-family: 'Inter', sans-serif;
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .bg-animated {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(-45deg, #ee7752, #8e44ad, #e73c7e, #f39c12);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            z-index: -2;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            min-height: 100vh;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 2;
+        }
+        .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 35px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        h1 { font-family: 'Playfair Display', serif; font-size: 3.5rem; margin-bottom: 20px; line-height: 1.1; text-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        h2 { font-family: 'Playfair Display', serif; font-size: 2rem; margin-bottom: 15px; }
+        p { color: var(--text-dim); line-height: 1.6; margin-bottom: 20px; }
+
+        .btn-main {
+            background: white;
+            color: #8e44ad;
+            padding: 16px 45px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            text-decoration: none;
+        }
+        .btn-main:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+        .btn-main:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .form-group { margin-bottom: 25px; }
+        .form-label { display: block; margin-bottom: 10px; font-weight: 600; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 1px; color: #fff; }
+        
+        .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+        .option-item {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 14px;
+            border-radius: 14px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 0.9rem;
+        }
+        .option-item:hover { background: rgba(255,255,255,0.2); }
+        .option-item.selected { border: 2px solid #fff; background: rgba(255,255,255,0.3); color: #fff; font-weight: 600; }
+        .option-item input { display: none; }
+
+        /* --- PERUBAHAN UTAMA BAGIAN KARTU --- */
+        .perfume-card {
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            padding: 25px;
+        }
+
+        .perfume-card:hover { 
+            transform: translateY(-8px); 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4); 
+        }
+
+        .result-img-container {
+            width: 100%;
+            height: 280px;
+            border-radius: 16px;
+            overflow: hidden;
+            background: rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .result-img-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+
+        .perfume-card:hover .result-img-container img {
+            transform: scale(1.05);
+        }
+
+        .tag {
+            display: inline-block;
+            background: rgba(255,255,255,0.25);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-right: 5px;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .loader { display: none; text-align: center; margin: 40px 0; }
+        .spinner { width: 50px; height: 50px; border: 4px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: #fff; animation: spin 1s ease-in-out infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .note-block { margin-bottom: 15px; }
+        .note-title { font-weight: bold; color: #ffd700; }
+
+        .decoration-container {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .floating-card {
+            position: absolute;
+            width: 160px;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: auto;
+            cursor: pointer;
+        }
+
+        .floating-card img {
+            width: 100%;
+            height: auto;
+            display: block;
+            mix-blend-mode: multiply; 
+            transition: filter 0.3s ease;
+        }
+
+        .floating-card .caption {
+            text-align: center;
+            font-family: 'Playfair Display', serif;
+            font-size: 0.8rem;
+            color: #fff;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-top: 8px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .floating-card:hover {
+            z-index: 1000;
+            animation-play-state: paused;
+            transform: scale(1.3) rotate(0deg) !important;
+            filter: drop-shadow(0 20px 30px rgba(0,0,0,0.6));
+        }
+
+        .pos-1 { top: 10%; left: 5%; transform: rotate(-15deg); animation: floatAnim 6s ease-in-out infinite; }
+        .pos-2 { top: 65%; left: 8%; transform: rotate(10deg); animation: floatAnim 8s ease-in-out infinite reverse; }
+        .pos-3 { top: 20%; right: 5%; transform: rotate(8deg); animation: floatAnim 7s ease-in-out infinite; }
+        .pos-4 { top: 70%; right: 8%; transform: rotate(-12deg); animation: floatAnim 9s ease-in-out infinite reverse; }
+
+        @keyframes floatAnim {
+            0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+            50% { transform: translateY(-15px) rotate(var(--r, 0deg)); }
+        }
+
+        .home-content-wrapper {
+            position: relative;
+            z-index: 10;
+            max-width: 700px;
+        }
+
+        .detail-img-wrapper {
+            width: 180px;
+            height: 180px;
+            margin: 0 auto 20px auto;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .detail-img-wrapper img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        /* --- STYLING BARU UNTUK FITUR GET IT --- */
+        .get-it-section {
+            margin-top: 25px;
+            text-align: left;
+        }
+        .get-it-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(45deg, #ff6b6b, #8e44ad);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-size: 1rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .get-it-btn:hover { transform: scale(1.05); box-shadow: 0 8px 25px rgba(0,0,0,0.3); }
+        
+        .links-container {
+            margin-top: 15px;
+            display: none; /* Hidden by default */
+        }
+        .links-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+        .link-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.1);
+            padding: 12px 15px;
+            border-radius: 10px;
+            text-decoration: none;
+            color: white;
+            transition: background 0.3s;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .link-item:hover {
+            background: rgba(255,255,255,0.25);
+            transform: translateY(-2px);
+        }
+        .link-item .store-name { font-weight: 600; font-size: 0.95rem; }
+        .link-item .store-type { font-size: 0.8rem; opacity: 0.8; text-align: right; }
+        .link-category-title {
+            font-size: 0.9rem; 
+            color: #ffd700; 
+            margin-top: 15px; 
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        @media (max-width: 900px) {
+            .floating-card { display: none; }
+            h1 { font-size: 2.5rem; }
+            .result-img-container { height: 200px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-animated"></div>
+
+    <div class="decoration-container">
+        <div class="floating-card pos-1">
+            <img src="https://z-cdn-media.chatglm.cn/files/0758c976-e309-4a02-a9c6-f15067fa37a7.png?auth_key=1870985277-498ac6cf9e7841978cf3ac4c2ca3a095-0-3919bd374c571af03c8cc0a915941b77" alt="Lancôme Idôle">
+            <div class="caption">Lancôme Idôle</div>
+        </div>
+        <div class="floating-card pos-2">
+            <img src="https://z-cdn-media.chatglm.cn/files/c60acdac-d9f2-49d7-8a69-c69647acb391.png?auth_key=1870985277-889ed04617404aba9483b1740ad0a3f3-0-d8c711a74c964c0b252083d28e203941" alt="YSL Black Opium">
+            <div class="caption">YSL Black Opium</div>
+        </div>
+        <div class="floating-card pos-3">
+            <img src="https://z-cdn-media.chatglm.cn/files/9fd72e1e-a7f5-4f3c-8e17-f32e051b0673.png?auth_key=1870985277-103901609f2f4706a8d1c8655b047355-0-a02af01eb2f1ef012fe985768a906053" alt="YSL Libre">
+            <div class="caption">YSL Libre</div>
+        </div>
+        <div class="floating-card pos-4">
+            <img src="https://z-cdn-media.chatglm.cn/files/0758c976-e309-4a02-a9c6-f15067fa37a7.png?auth_key=1870985277-498ac6cf9e7841978cf3ac4c2ca3a095-0-3919bd374c571af03c8cc0a915941b77" alt="Lancôme Idôle">
+            <div class="caption">Lancôme Idôle</div>
+        </div>
+    </div>
+
+    <div id="screen-home" class="screen active">
+        <div class="home-content-wrapper">
+            <h1>Find Your Fragrance Without Blind Buying</h1>
+            <p style="font-size: 1.2rem; margin-bottom: 35px;">
+                A smart way to explore fragrances based on your lifestyle, mood, and personality.
+            </p>
+            
+            <div style="display: flex; justify-content: center; gap: 30px; margin-bottom: 40px; flex-wrap: wrap;">
+                <div style="text-align: center;"><span style="font-size: 1.5rem;">✨</span><br><small>Emotional Fit</small></div>
+                <div style="text-align: center;"><span style="font-size: 1.5rem;">🎯</span><br><small>Occasion Guide</small></div>
+                <div style="text-align: center;"><span style="font-size: 1.5rem;">💡</span><br><small>Clear Info</small></div>
+            </div>
+
+            <button class="btn-main" onclick="showScreen('screen-input')">Start Discovery</button>
+        </div>
+    </div>
+
+    <div id="screen-input" class="screen">
+        <div class="card" style="width: 100%; max-width: 600px; animation: fadeIn 0.5s ease;">
+            <h2 style="text-align: center; margin-bottom: 30px;">Tell Us About You</h2>
+            
+            <div class="form-group">
+                <label class="form-label">Occasion</label>
+                <div class="options-grid" id="group-occasion">
+                    <label class="option-item" onclick="selectOption(this)">Work / Daily</label>
+                    <label class="option-item" onclick="selectOption(this)">Date / Social</label>
+                    <label class="option-item" onclick="selectOption(this)">Event / Special</label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Scent Direction</label>
+                <div class="options-grid" id="group-scent">
+                    <label class="option-item" onclick="selectOption(this)">Fresh</label>
+                    <label class="option-item" onclick="selectOption(this)">Floral</label>
+                    <label class="option-item" onclick="selectOption(this)">Woody</label>
+                    <label class="option-item" onclick="selectOption(this)">Sweet</label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Mood / Identity</label>
+                <div class="options-grid" id="group-mood">
+                    <label class="option-item" onclick="selectOption(this)">Calm</label>
+                    <label class="option-item" onclick="selectOption(this)">Confident</label>
+                    <label class="option-item" onclick="selectOption(this)">Bold</label>
+                    <label class="option-item" onclick="selectOption(this)">Elegant</label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Experience Level</label>
+                <div class="options-grid" id="group-level">
+                    <label class="option-item" onclick="selectOption(this)">New to fragrance</label>
+                    <label class="option-item" onclick="selectOption(this)">Familiar</label>
+                    <label class="option-item" onclick="selectOption(this)">Enthusiast</label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Notes to Avoid (Optional)</label>
+                <input type="text" id="avoid-notes" placeholder="e.g., Oud, Heavy Vanilla" style="width: 100%; padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.1); color: white;">
+            </div>
+
+            <div style="text-align: center;">
+                <button class="btn-main" onclick="generateRecommendation()">Find My Scent</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-loader" class="screen" style="text-align: center;">
+        <div class="loader" style="display: block;">
+            <div class="spinner" style="margin: 0 auto;"></div>
+            <p style="margin-top: 20px;">Analyzing your personality & scent profile...</p>
+        </div>
+    </div>
+
+    <div id="screen-result" class="screen">
+        <h2 style="text-align: center; margin-bottom: 10px;">Your Perfect Matches</h2>
+        <p style="text-align: center; margin-bottom: 30px;">Based on your unique profile, here are the top picks.</p>
+
+        <div id="results-container" style="width: 100%; max-width: 600px;">
+        </div>
+
+        <div style="text-align: center; margin-top: 20px;">
+            <button class="btn-main" style="background: transparent; color: white; border: 2px solid white;" onclick="showScreen('screen-input')">Start Over</button>
+        </div>
+    </div>
+
+    <div id="screen-detail" class="screen">
+        <div id="detail-content" style="width: 100%; max-width: 600px;">
+        </div>
+        <div style="text-align: center; margin-top: 20px;">
+            <button class="btn-main" onclick="showScreen('screen-result')">Back to Results</button>
+        </div>
+    </div>
+
+    <script>
+        let userPrefs = {};
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        function selectOption(element) {
+            const parent = element.parentElement;
+            parent.querySelectorAll('.option-item').forEach(el => el.classList.remove('selected'));
+            element.classList.add('selected');
+        }
+
+        function getSelectedValue(groupId) {
+            const selected = document.querySelector(`#${groupId} .selected`);
+            return selected ? selected.innerText : 'Any';
+        }
+
+        async function generateRecommendation() {
+            userPrefs = {
+                occasion: getSelectedValue('group-occasion'),
+                scent: getSelectedValue('group-scent'),
+                mood: getSelectedValue('group-mood'),
+                level: getSelectedValue('group-level'),
+                avoid: document.getElementById('avoid-notes').value || 'None'
+            };
+
+            showScreen('screen-loader');
+
+            try {
+                const response = await fetch('api.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'recommend', preferences: userPrefs })
+                });
+
+                const data = await response.json();
+
+                if (data.recommendations) {
+                    renderResults(data.recommendations);
+                    showScreen('screen-result');
+                } else {
+                    alert('Sorry, our AI encountered an error. Please try again.');
+                    console.error(data);
+                    showScreen('screen-input');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Connection to server failed.');
+                showScreen('screen-input');
+            }
+        }
+
+        function renderResults(data) {
+            const container = document.getElementById('results-container');
+            container.innerHTML = '';
+
+            data.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'card perfume-card';
+                card.onclick = () => showDetail(item);
+                
+                const imgUrl = item.image_url || 'https://via.placeholder.com/300x300?text=No+Image';
+
+                card.innerHTML = `
+                    <div class="result-img-container">
+                        <img src="${imgUrl}" alt="${item.name}">
+                    </div>
+                    <div style="width: 100%;">
+                        <h3 style="margin-bottom: 5px; font-family: 'Playfair Display', serif; opacity: 0.9;">${item.brand}</h3>
+                        <h2 style="font-size: 1.5rem; margin-bottom: 15px;">${item.name}</h2>
+                        
+                        <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                            <span class="tag">${item.scent_family}</span>
+                            <span class="tag">${item.longevity}</span>
+                        </div>
+                        
+                        <p style="font-size: 0.9rem; line-height: 1.5;"><em>"${item.reason}"</em></p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function showDetail(item) {
+            const container = document.getElementById('detail-content');
+            const odorSafeText = item.odor_safe || "Medium";
+            const imgUrl = item.image_url || 'https://via.placeholder.com/150';
+
+            container.innerHTML = `
+                <div class="card">
+                    <div class="detail-img-wrapper">
+                        <img src="${imgUrl}" alt="${item.name}">
+                    </div>
+                    <h3 style="text-align: center;">${item.brand}</h3>
+                    <h1 style="font-size: 2.5rem; margin-bottom: 20px; text-align: center;">${item.name}</h1>
+                    
+                    <div style="margin-bottom: 20px; text-align: center;">
+                        <span class="tag">${item.scent_family}</span>
+                        <span class="tag">${item.best_occasion}</span>
+                    </div>
+
+                    <div class="note-block">
+                        <p><span class="note-title">Top Notes:</span> ${item.top_notes}</p>
+                    </div>
+                    <div class="note-block">
+                        <p><span class="note-title">Middle Notes:</span> ${item.middle_notes}</p>
+                    </div>
+                    <div class="note-block">
+                        <p><span class="note-title">Base Notes:</span> ${item.base_notes}</p>
+                    </div>
+
+                    <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.2); margin: 20px 0;">
+
+                    <p><strong>Longevity:</strong> ${item.longevity}</p>
+                    <p><strong>Projection:</strong> ${item.projection}</p>
+                    <p><strong>Odor-Safe Rating:</strong> ${odorSafeText}</p>
+
+                    <div style="background: rgba(0,0,0,0.1); padding: 15px; border-radius: 10px; margin-top: 20px;">
+                        <h4 style="margin-bottom: 10px;">Why it fits you:</h4>
+                        <p>${item.reason}</p>
+                    </div>
+
+                    <!-- GET IT SECTION -->
+                    <div class="get-it-section">
+                        <button class="get-it-btn" onclick="fetchPurchaseLinks('${item.brand}', '${item.name}')">
+                            🛒 Where to Buy
+                        </button>
+                        <div id="purchase-links-container" class="links-container">
+                            <!-- Links will appear here -->
+                        </div>
+                    </div>
+                </div>
+            `;
+            showScreen('screen-detail');
+        }
+
+        async function fetchPurchaseLinks(brand, name) {
+            const container = document.getElementById('purchase-links-container');
+            
+            // Toggle visibility
+            if (container.style.display === 'block') {
+                container.style.display = 'none';
+                return;
+            }
+
+            container.style.display = 'block';
+            container.innerHTML = '<p style="color:#fff; font-size:0.9rem; padding: 10px;">AI is finding stores...</p>';
+
+            try {
+                const response = await fetch('api.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        action: 'get_links', 
+                        brand: brand, 
+                        name: name 
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.online || data.offline) {
+                    renderPurchaseLinks(data, container);
+                } else {
+                    container.innerHTML = '<p style="color:salmon; padding: 10px;">Could not fetch links.</p>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                container.innerHTML = '<p style="color:salmon; padding: 10px;">Error connecting to AI.</p>';
+            }
+        }
+
+        function renderPurchaseLinks(data, container) {
+            let html = '';
+
+            // Online Stores
+            if (data.online && data.online.length > 0) {
+                html += '<div class="link-category-title">🛍️ Online Stores</div>';
+                html += '<div class="links-grid">';
+                data.online.forEach(item => {
+                    html += `
+                        <a href="${item.url}" target="_blank" class="link-item">
+                            <span class="store-name">${item.store}</span>
+                            <span class="store-type">Search ></span>
+                        </a>
+                    `;
+                });
+                html += '</div>';
+            }
+
+            // Offline Stores
+            if (data.offline && data.offline.length > 0) {
+                html += '<div class="link-category-title">📍 Offline Stores (Nearby)</div>';
+                html += '<div class="links-grid">';
+                data.offline.forEach(item => {
+                    html += `
+                        <a href="${item.maps_url}" target="_blank" class="link-item">
+                            <span class="store-name">${item.store}</span>
+                            <span class="store-type">Maps ></span>
+                        </a>
+                    `;
+                });
+                html += '</div>';
+            }
+
+            container.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
